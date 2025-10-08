@@ -1,14 +1,13 @@
 import React from "react";
 import { Link } from 'react-router-dom';
-import "./login.css";
+import "./registro.css";
 
 export default function Registro() {
   async function Enviar(datos) {
     try {
-      const respuesta = await fetch("http://localhost:5000/login", {
+      const respuesta = await fetch("http://localhost:5000/registro", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(datos),
+        body: datos,
       });
 
       const resultado = await respuesta.json();
@@ -20,18 +19,9 @@ export default function Registro() {
 
   const envio = (e) => {
     e.preventDefault();
-
-    const usuarioForm = document.querySelector("#usuario").value;
-    const contraForm = document.querySelector("#contra").value;
-    if (usuarioForm && contraForm) {
-      const datosForm = {
-        usuario: usuarioForm,
-        contra: contraForm
-      }
-      Enviar(datosForm);
-    } else {
-      console.log("fallo");
-    }
+    const formulario = document.getElementById("formulario");
+    let form = new FormData(formulario)
+    Enviar(form)
   };
 
   return (
@@ -39,14 +29,14 @@ export default function Registro() {
       <h1>Registro-Notas</h1>
       <div className="contenedor">
         <img id="logo" src="src/assets/Notas.jpeg" alt="Logo de notas" />
-        <form onSubmit={envio}>
-          <input type="text" id="nombre" placeholder="Nombre" />
-          <input type="text" id="apellido" placeholder="Apellido" />
-          <input type="file" id="foto" placeholder="Foto de Perfil" />
-          <input type="email" id="correo" placeholder="Correo electronico @" />
-          <input type="text" id="usuario" placeholder="Usuario" />
-          <input type="password" id="contra" placeholder="Contraseña" />
-          <input type="text" id="proviene" value="LOCAL" hidden />
+        <form onSubmit={envio} id="formulario">
+          <input type="text" name="nombre" id="nombre" placeholder="Nombre" />
+          <input type="text" name="apellido" id="apellido" placeholder="Apellido" />
+          <input type="file" name="foto" id="foto" placeholder="Foto de Perfil" />
+          <input type="email" name="correo" id="correo" placeholder="Correo electronico @" />
+          <input type="text" name="usuario" id="usuario" placeholder="Usuario" />
+          <input type="password" name="contra" id="contra" placeholder="Contraseña" />
+          <input type="text" name="proviene" id="proviene" value="LOCAL" hidden />
 
           <div className="boton">
             <button type="submit" id="registrar">
