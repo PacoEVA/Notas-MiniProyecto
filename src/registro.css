@@ -77,3 +77,8 @@ button {
     background-color: red;
     width: 30%;
 }
+
+#formulario input{
+    padding: 15px;    
+    margin: 12px 0px;
+}

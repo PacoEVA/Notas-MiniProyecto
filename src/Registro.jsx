@@ -18,7 +18,7 @@ export default function Registro() {
   }
 
   const envio = (e) => {
-    e.preventDefault();
+    e.preventDefault()
     const formulario = document.getElementById("formulario");
     let form = new FormData(formulario)
     Enviar(form)
@@ -30,18 +30,20 @@ export default function Registro() {
       <div className="contenedor">
         <img id="logo" src="src/assets/Notas.jpeg" alt="Logo de notas" />
         <form onSubmit={envio} id="formulario">
-          <input type="text" name="nombre" id="nombre" placeholder="Nombre" />
-          <input type="text" name="apellido" id="apellido" placeholder="Apellido" />
-          <input type="file" name="foto" id="foto" placeholder="Foto de Perfil" />
-          <input type="email" name="correo" id="correo" placeholder="Correo electronico @" />
-          <input type="text" name="usuario" id="usuario" placeholder="Usuario" />
-          <input type="password" name="contra" id="contra" placeholder="Contraseña" />
-          <input type="text" name="proviene" id="proviene" value="LOCAL" hidden />
+          <input type="text" name="nombre" id="nombre" placeholder="Nombre" required/>
+          <input type="text" name="apellido" id="apellido" placeholder="Apellido" required/>
+          <input type="file" name="foto" id="foto" placeholder="Foto de Perfil" required/>
+          <input type="email" name="correo" id="correo" placeholder="Correo electronico @" required/>
+          <input type="text" name="usuario" id="usuario" placeholder="Usuario" required/>
+          <input type="password" name="contra" id="contra" placeholder="Contraseña" required/>
+          <input type="text" name="proviene" id="proviene" value="LOCAL"  hidden />
 
           <div className="boton">
+
             <button type="submit" id="registrar">
               Registrarme
             </button>
+
             {/* <button id="login">
               <svg
                 className="w-[35px] h-[35px] text-gray-800 dark:text-white"
