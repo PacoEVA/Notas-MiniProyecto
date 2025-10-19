@@ -1,10 +1,17 @@
+/* global process */
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import multer from 'multer';
-import pool from './db.js';
+//import pool from './db.js';
 import path from 'path'
 import { fileURLToPath } from 'url';
+import cookieParser from 'cookie-parser';
+import axios from 'axios';
+import jwt from 'jsonwebtoken';
+import {ValidacionDatosUsuario} from './validaciones/registroUsuario.js'
+
+
 
 //Cargando variables de entorno
 dotenv.config();
@@ -15,20 +22,17 @@ const PORT = 5000; // process.env.PORT
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Constantes de regex para validacion
-const regexNombre = /^[a-zA-Z]{3,20}$/
-const regexUsuario = /^[a-zA-Z][0-9]{3,20}$/
-const regexEmail = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
 //Middlewares
 app.use('/src', express.static(path.join(__dirname, 'src')))
 app.use('/publicaciones', express.static(path.join(__dirname, 'publicaciones')))
+app.use(cookieParser())
 
 app.use(cors({
-  origin: 'http://localhost:5173'
+  origin: 'http://localhost:5173',
+  credentials: true
 }));
 
-app.use(cors())
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
 
@@ -85,39 +89,83 @@ app.post('/registro', publi.single("foto"), async (req, res) =>{
 
   //Si existe, reciimos los datos
   try {
-    const {nombre, apellido, correo, usuario, contra, proviene} = req.body
-    const perfil = req.file
   
     //Validaciones
-    if(!nombre || nombre.length < 3 || !regexNombre.test(nombre)){
-      res.json({error: "Tu nombre es muy corto o no es un nombre valido, minimo 3 caracteres y solo Letras"})
-    }
+    // const data = ValidacionDatosUsuario(req.body, req.file)
 
-    if(!apellido || apellido.length < 3 || !regexNombre.test(apellido)){
-      res.json({error: "Tu apellido es muy corto o no es un apellido valido, minimo 3 caracteres y solo Letras"})
-    }
-    
-    if(!usuario || usuario.length < 2 || !regexUsuario.test(usuario)){
-      res.json({error: "Tu Usuario es muy corto o no es un usuario valido, minimo 3 caracteres y solo Letras"})
-    }
-    
-    if(!contra || contra.length < 8){
-      res.json({error: "Tu contraseña es muy corta, minimo 8 caracteres"})
-    }
-
-    if(!correo || correo.length < 11 || regexEmail.test(correo)){
-      res.json({error: "Tu correo es muy corto o no es un correo valido, minimo 11 caracteres"})
-    }
-
+    // const {nombre, apellido, correo, usuario, contra} = data[0]
+    // const {path} = data[1]
 
     //Hacemos el insert
-    const [rows] = await pool.query("INSERT INTO usuarios (Nombre, Apellido, Foto, Email, NombreUsuario, Contrasena, Proviene) values (?, ?, ?, ?, ?, ?, ?);", [nombre, apellido, perfil.filename, correo, usuario, contra, proviene])
-    res.json({jp:rows})
+    // const [rows] = await pool.query("INSERT INTO usuarios (Nombre, Apellido, Foto, Email, NombreUsuario, Contrasena, Proviene) values (?, ?, ?, ?, ?, ?, ?);", [nombre, apellido, path, correo, usuario, contra, proviene])
+    // res.json({jp:rows})
+
+    res.json({ok:"revisando"})
 
   } catch (error) {
     res.json({error: `Hubo un error al registrarte ${error}`})
   }
 
+})
+
+app.get('/google', (req, res) =>{
+  res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?client_id=${process.env.GOOGLE_CLIENT_ID}&redirect_uri=http://localhost:5000/auth/google/callback&response_type=code&scope=email%20profile&access_type=offline`)
+})
+
+app.get('/auth/google/callback', async (req, res) =>{
+  const {code} = req.query
+
+  try {
+    
+    const tokenResponse = await axios.post("https://oauth2.googleapis.com/token", {
+      client_id: process.env.GOOGLE_CLIENT_ID,
+      client_secret: process.env.GOOGLE_CLIENT_SECRET,
+      code,
+      grant_type: "authorization_code",
+      redirect_uri: "http://localhost:5000/auth/google/callback",
+    });
+
+    const { access_token } = tokenResponse.data;
+
+    const userResponse = await axios.get(
+      "https://www.googleapis.com/oauth2/v2/userinfo",
+      { headers: { Authorization: `Bearer ${access_token}` } }
+    );
+
+    const infoUsuario = userResponse.data;
+
+    const cargaJWT = {
+      email: infoUsuario.email,
+      usuario: infoUsuario.name,
+      foto: infoUsuario.picture
+    }
+
+    const token = jwt.sign(cargaJWT, process.env.JWT_SECRET, {expiresIn: "1h"})
+
+    res.cookie("token", token, {
+      httpOnly: true,
+      secure: false,
+      maxAge: 3600000,
+      sameSite: "lax"
+    })
+
+    res.redirect("http://localhost:5173/inicio")
+
+  } catch (error) {
+    res.status(500).send(`Error al iniciar sesion con google: ${error}`)
+  }
+  })
+
+app.get('/api/verify', (req, res) =>{
+  const token = req.cookies.token
+  if(!token) return res.status(401).send("No estas autorizado")
+
+  try {
+    const decodificado = jwt.decode(token, process.env.JWT_SECRET)
+    res.json(decodificado)
+  } catch (error) {
+    res.status(500).send(`Hubo un error decodificando el token ${error}`)
+  }
 })
 
 app.listen(PORT, () => {

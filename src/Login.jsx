@@ -35,19 +35,26 @@ export default function Login() {
   };
 
   return (
-    <div>
-      <h1>Login-Notas</h1>
-      <div className="contenedor">
+    <div className="login-page">
+
+      <div className="contenedora">
+              <h1 id="titulo">Login-Notas</h1>
         <img id="logo" src="src/assets/Notas.jpeg" alt="Logo de notas" />
-        <form onSubmit={envio}>
-          <input type="text" id="usuario" placeholder="Usuario" />
-          <input type="password" id="contra" placeholder="Contraseña" />
+        <form onSubmit={envio} id="formulario-login">
+          <label htmlFor="usuario" className="label-login">Usuario
+            <input className="input-login" type="text" name="usuario" id="usuario" placeholder="Usuario" />
+          </label>
+
+          <label htmlFor="password" className="label-login">Contraseña
+            <input className="input-login" type="password" name="password" id="contra" placeholder="Contraseña" />
+          </label>
+
 
           <div className="boton">
             <button type="submit" id="ingresar">
               Ingresar
             </button>
-            <button id="login">
+            <button id="login" onClick={() => {window.location.href='http://localhost:5000/google'}}>
               <svg
                 className="w-[35px] h-[35px] text-gray-800 dark:text-white"
                 aria-hidden="true"
@@ -68,8 +75,8 @@ export default function Login() {
         </form>
 
         <div className="enlaces">
-          <Link to="#">¿Olvidaste tu contraseña</Link>
-          <Link to="/registro">Registrarte</Link>
+          <Link className="links" to="">¿Olvidaste tu contraseña?</Link>
+          <Link className="links" to="/registro">Registrarte</Link>
         </div>
       </div>
     </div>
