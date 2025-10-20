@@ -1,20 +1,23 @@
 import React from "react";
 import "../estilos/login.css";
-import { Link } from "react-router-dom";
+import { Link, useNavigate} from "react-router-dom";
+
 
 export default function Login() {
+  const navigate = useNavigate()
+
   async function Enviar(datos) {
     try {
       const respuesta = await fetch("http://localhost:5000/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(datos),
+        credentials: "include"
       });
 
       const resultado = await respuesta.json();
       if (resultado.success){
-         alert(resultado.message)
-         window.location.href = "/inicio"
+         navigate('/inicio')
       } else{
         alert(resultado.message)
       }
@@ -59,7 +62,7 @@ export default function Login() {
             <button type="submit" id="ingresar">
               Ingresar
             </button>
-            <button id="login" onClick={() => {window.location.href='http://localhost:5000/google'}}>
+            <button id="login" onClick={() => {navigate('http://localhost:5000/google')}}>
               <svg
                 className="w-[35px] h-[35px] text-gray-800 dark:text-white"
                 aria-hidden="true"
