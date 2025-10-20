@@ -1,5 +1,5 @@
 import React from "react";
-import "./login.css";
+import "../estilos/login.css";
 import { Link } from "react-router-dom";
 
 export default function Login() {
@@ -12,7 +12,12 @@ export default function Login() {
       });
 
       const resultado = await respuesta.json();
-      console.log(resultado);
+      if (resultado.success){
+         alert(resultado.message)
+         window.location.href = "/inicio"
+      } else{
+        alert(resultado.message)
+      }
     } catch (error) {
       console.log(error);
     }

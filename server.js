@@ -3,13 +3,19 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import multer from 'multer';
-//import pool from './db.js';
+import pool from './db.js';
 import path from 'path'
 import { fileURLToPath } from 'url';
 import cookieParser from 'cookie-parser';
 import axios from 'axios';
 import jwt from 'jsonwebtoken';
 import {ValidacionDatosUsuario} from './validaciones/registroUsuario.js'
+import bcrypt from 'bcrypt'
+
+
+
+
+
 
 
 
@@ -21,6 +27,19 @@ const app = express();
 const PORT = 5000; // process.env.PORT 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+function verificarToken(req, res, next){
+  const token = req.cookies.token
+  if(!token) return res.status(401).send("No estas autorizado")
+
+  try {
+    const decodificado = jwt.decode(token, process.env.JWT_SECRET)
+    req.user = decodificado
+    next()
+  } catch {
+    res.status(401).json({error:"Token invalido o se expiro"})
+  }
+}
 
 
 //Middlewares
@@ -72,13 +91,46 @@ app.get('/', (req, res) => {
   res.json({ message: 'Welcome to NotasProyect API!' })
 });
 
-// app.post('/login', (req, res) => {
-//   const {usuario, contra} = req.body;
+app.post('/login', async (req, res) => {
+   try {
+    const {usuario, contra} = req.body;
+   
+   const [rows] = await pool.query("SELECT contraseña, correo, nombre_usuario, foto_perfil FROM usuarios WHERE nombre_usuario = ?", [usuario])
 
-//   console.log(`Usuario ${usuario}, contrase;a ${contra}`)
-//   const [rows] = pool.query("SELECT 1 ")
+   if (rows === 0){
+      res.status(401).json({success: false, message:"Error, usuario o contraseña incorrecto"})
+   }
+
+   const datos = rows[0]
+
+   const macha = await bcrypt.compare(contra, datos.contraseña)
+
+   if(!macha)
+      res.status(401).json({success: false, message:"Error, usuario o contraseña incorrecto"})
+
+
+   const cargaJWT2 = {
+        email: datos.correo,
+        usuario: datos.nombre_usuario,
+        foto: datos.foto_perfil
+      }
+
+      const token = jwt.sign(cargaJWT2, process.env.JWT_SECRET, {expiresIn: "1h"})
+
+      res.cookie("token", token, {
+        httpOnly: true,
+        secure: false,
+        maxAge: 3600000,
+        sameSite: "lax"
+      })
+
+      res.status(201).json({success: true, message:"Logeado correctamente"})
+   } catch (error) {
+     console.log(error)
+     res.status(500).json({success: false, message:"Ocurrio un error inesperado"})
+   }
     
-// });
+ });
 
 //Ruta para registrar al usuario
 app.post('/registro', publi.single("foto"), async (req, res) =>{
@@ -87,20 +139,29 @@ app.post('/registro', publi.single("foto"), async (req, res) =>{
   if(!req.file)
     res.status(400).json({error: "Falto agregar la imagen o se agrego con un formato no valido"})
 
-  //Si existe, reciimos los datos
+  // Si existe, reciimos los datos
   try {
   
     //Validaciones
-    // const data = ValidacionDatosUsuario(req.body, req.file)
+     const data = ValidacionDatosUsuario(req.body, req.file)
 
-    // const {nombre, apellido, correo, usuario, contra} = data[0]
-    // const {path} = data[1]
+     const {nombre, apellido, correo, usuario, contra} = data[0]
+     const SALT = parseInt(process.env.SALT_ROUNDS, 10)
+     const hashPass = await bcrypt.hash(contra, SALT)
+     const {path} = data[1]
+     const imagenPath = path ? path : "Sin Asignar"
+
 
     //Hacemos el insert
-    // const [rows] = await pool.query("INSERT INTO usuarios (Nombre, Apellido, Foto, Email, NombreUsuario, Contrasena, Proviene) values (?, ?, ?, ?, ?, ?, ?);", [nombre, apellido, path, correo, usuario, contra, proviene])
-    // res.json({jp:rows})
+    const [rows] = await pool.query("INSERT INTO usuarios (nombre, apellido, nombre_usuario, correo, contraseña, foto_perfil, proviene) values (?, ?, ?, ?, ?, ?, ?);", [nombre, apellido, usuario, correo, hashPass, imagenPath, 'LOCAL'])
+    
+    if(rows){
+      res.json({success: true, redirect: "/login"})
+    } else{
+      res.status(401).json({success: false, redirect: "/error/401"})
+    }
 
-    res.json({ok:"revisando"})
+    res.json({dev: `Hubo un error al registrarte`})
 
   } catch (error) {
     res.json({error: `Hubo un error al registrarte ${error}`})
@@ -134,6 +195,7 @@ app.get('/auth/google/callback', async (req, res) =>{
 
     const infoUsuario = userResponse.data;
 
+
     const cargaJWT = {
       email: infoUsuario.email,
       usuario: infoUsuario.name,
@@ -149,23 +211,27 @@ app.get('/auth/google/callback', async (req, res) =>{
       sameSite: "lax"
     })
 
-    res.redirect("http://localhost:5173/inicio")
-
+    //Verificar si el usuario ya existe
+    const [rowsUser] = await pool.query("SELECT 1 FROM usuarios WHERE correo = ?;", [infoUsuario.email])
+    if(rowsUser){
+      res.redirect("http://localhost:5173/inicio")
+    } else {
+      const [rows] = await pool.query("INSERT INTO usuarios (nombre, apellido, correo,  proviene) values (?, ?, ?, ?, ?);", [infoUsuario.given_name, infoUsuario.given_name, infoUsuario.email, 'GOOGLE'])
+      if(rows)
+        res.redirect("http://localhost:5173/inicio")
+    }
+    
   } catch (error) {
     res.status(500).send(`Error al iniciar sesion con google: ${error}`)
   }
-  })
+})
 
-app.get('/api/verify', (req, res) =>{
-  const token = req.cookies.token
-  if(!token) return res.status(401).send("No estas autorizado")
+app.get('/api/verify', verificarToken, (req, res) =>{
+    res.json({ user: req.user })
+})
 
-  try {
-    const decodificado = jwt.decode(token, process.env.JWT_SECRET)
-    res.json(decodificado)
-  } catch (error) {
-    res.status(500).send(`Hubo un error decodificando el token ${error}`)
-  }
+app.use((req, res) =>{
+  res.redirect('http://localhost:5173/error/404')
 })
 
 app.listen(PORT, () => {

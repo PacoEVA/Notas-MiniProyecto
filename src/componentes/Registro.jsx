@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from 'react-router-dom';
-import "./registro.css";
+import "../estilos/registro.css";
 
 export default function Registro() {
   async function Enviar(datos) {
@@ -11,7 +11,12 @@ export default function Registro() {
       });
 
       const resultado = await respuesta.json();
-      console.log(resultado);
+      if(resultado.success){
+        window.location.href = resultado.redirect
+      } else{
+        window.location.href = resultado.redirect
+      }
+
     } catch (error) {
       console.log(error);
     }

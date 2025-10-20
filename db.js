@@ -4,7 +4,7 @@ const pool = mysql.createPool({
   host: '127.0.0.1',
   user: 'root',
   password: '12S)DA)K((FKA_SFM>..12',
-  database: 'notasdb',
+  database: 'notas_app',
   port: 3306
 });
 
